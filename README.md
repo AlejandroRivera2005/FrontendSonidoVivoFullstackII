@@ -3,6 +3,8 @@
 ## Integrantes
 - Alejandro Rivera (ale.riverav@duocuc.cl)
 
+## Url Backend
+https://github.com/AlejandroRivera2005/BackendSonidoVivoFullstackII
 
 ## Caso
 Sonido Vivo
@@ -33,6 +35,7 @@ Tienda de música ubicada en la región de Valparaíso
 │   │       └── Precio.test.jsx
 │   ├── molecules
 │   │   ├── Articulo.jsx
+│   │   ├── BotonCarrito.jsx
 │   │   ├── EntradaBlog.jsx
 │   │   ├── FiltroCategorias.jsx
 │   │   ├── FormField.jsx
@@ -41,15 +44,13 @@ Tienda de música ubicada en la región de Valparaíso
 │   │       └── CarritoItem.jsx
 │   ├── organisms
 │   │   ├── Footer.jsx
-│   │   ├── FooterAdmin.jsx
 │   │   ├── LoginForm.jsx
 │   │   ├── Navbar.jsx
 │   │   └── RegistroForm.jsx
 │   └── templates
-│       ├── AdminLayoutTemplate.jsx
-│       ├── ClienteLayoutTemplate.jsx
 │       ├── FormPageTemplate.jsx
-│       └── MenuPageTemplate.jsx
+│       ├── MenuPageTemplate.jsx
+│       └── SiteLayoutTemplate.jsx
 ├── context
 │   ├── CarritoContext.jsx
 │   ├── CarritoContext.test.jsx
@@ -64,8 +65,8 @@ Tienda de música ubicada en la región de Valparaíso
 │   ├── productos.json
 │   └── usuarios.json
 ├── hooks
+│   ├── useListaProtegida.js
 │   └── useTituloPagina.js
-├── index.css
 ├── main.jsx
 ├── pages
 │   ├── AdminSonidoVivo.jsx
@@ -73,6 +74,7 @@ Tienda de música ubicada en la región de Valparaíso
 │   ├── CatalogoPage.jsx
 │   ├── CheckoutPage.jsx
 │   ├── ContactoPage.jsx
+│   ├── ContactosSonidoVivo.jsx
 │   ├── DetalleBlog.jsx
 │   ├── DetalleProductoPage.jsx
 │   ├── Error404.jsx
@@ -85,12 +87,14 @@ Tienda de música ubicada en la región de Valparaíso
 │   ├── StaffLoginPage.jsx
 │   └── UsuariosSonidoVivo.jsx
 ├── service
+│   ├── api.js
 │   ├── pedidoService.jsx
 │   ├── productoService.jsx
 │   ├── sesionService.jsx
 │   └── usuarioService.jsx
 ├── setupTests.js
 └── utils
+    ├── AutorizacionRuta.jsx
     ├── formatoFecha.js
     ├── formatoPago.js
     ├── formatoPrecio.js
@@ -103,6 +107,7 @@ Tienda de música ubicada en la región de Valparaíso
 - React Bootstrap
 - Toastify
 - React router DOM
+- Nginx
 
 ## Cómo ejecutar el proyecto
 Ejecuta estos comandos en el mismo orden:
