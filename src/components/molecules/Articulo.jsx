@@ -1,5 +1,6 @@
 import { Card } from "react-bootstrap";
 import Boton from "../atoms/boton/Boton";
+import BotonCarrito from "./BotonCarrito";
 import { Precio } from "../atoms/precio/Precio";
 import imagenRespaldo from "../../assets/hero.png";
 
@@ -50,10 +51,11 @@ function Articulo(props) {
           </p>
         )}
 
-        <div className="mt-auto d-grid">
+        <div className="mt-auto d-grid gap-2">
+          <BotonCarrito producto={producto} />
           <Boton
             label="Ver producto"
-            variant="primary"
+            variant="outline-primary"
             onClick={() => props.onVer && props.onVer(producto)}
           />
         </div>

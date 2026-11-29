@@ -31,7 +31,8 @@ export function adoptarSesionCompartida() {
 }
 
 export function guardarSesion(sesion) {
-  localStorage.setItem(claveSesion, JSON.stringify(sesion))
+  const contenido = JSON.stringify(sesion)
+  if (localStorage.getItem(claveSesion) !== contenido) localStorage.setItem(claveSesion, contenido)
   sesionLocal = sesion
 }
 

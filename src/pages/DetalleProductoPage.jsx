@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
-import { toast } from "react-toastify";
+import BotonCarrito from "../components/molecules/BotonCarrito";
 import Boton from "../components/atoms/boton/Boton";
 import { Precio } from "../components/atoms/precio/Precio";
 import { useProductos } from "../context/ProductosContext";
@@ -52,15 +52,6 @@ function DetalleProductoPage() {
   const tieneStock = typeof stock === "number";
   const sinStock = stock === 0;
   const enOferta = typeof precioAnterior === "number" && precioAnterior > precio;
-
-  const agregarAlCarrito = () => {
-    const agregado = carrito.add(producto);
-    if (agregado) {
-      toast.success(`"${nombre}" agregado al carrito`);
-    } else {
-      toast.warn(`No hay más stock disponible de "${nombre}"`);
-    }
-  };
 
   const volver = () => navigate("/catalogo");
 
@@ -118,16 +109,11 @@ function DetalleProductoPage() {
 
           {descripcion && <p>{descripcion}</p>}
 
-          <div className="d-flex flex-column flex-sm-row gap-2 mt-4">
+          <div className="detalle-compra">
+            <BotonCarrito producto={producto} />
             <Boton
-              label="Agregar al Carrito"
-              variant="primary"
-              disabled={sinStock}
-              onClick={agregarAlCarrito}
-            />
-            <Boton
-              label={`Ir al Checkout (${carrito.totalItems})`}
-              variant="success"
+              label={`Ver carrito (${carrito.totalItems})`}
+              variant="outline-primary"
               onClick={() => navigate("/checkout")}
             />
           </div>

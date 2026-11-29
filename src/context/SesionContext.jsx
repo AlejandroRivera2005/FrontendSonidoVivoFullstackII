@@ -30,7 +30,7 @@ export function SesionProvider(props) {
     solicitud.current?.abort()
     const controller = new AbortController()
     solicitud.current = controller
-    const vigente = () => !controller.signal.aborted && version.current === actual && sesionService.leerToken() === token
+    const vigente = () => !controller.signal.aborted && version.current === actual && sesionService.sesionVigente(token)
     setVerificando(true)
     setErrorVerificacion(null)
     try {
@@ -50,11 +50,30 @@ export function SesionProvider(props) {
   }, [cerrarSesion])
 
   useEffect(() => {
+    function cambioCompartido(evento) {
+      if (evento.storageArea !== localStorage || (evento.key !== null && evento.key !== sesionService.claveSesion)) return
+      const anterior = sesionService.leerToken()
+      const perfilAnterior = sesionService.leerSesion()?.usuario
+      const nueva = sesionService.adoptarSesionCompartida()
+      if (anterior === (nueva?.token ?? null)) {
+        if (nueva && JSON.stringify(perfilAnterior) !== JSON.stringify(nueva.usuario)) verificarSesion()
+        return
+      }
+      version.current += 1
+      solicitud.current?.abort()
+      solicitud.current = null
+      setSesion(nueva)
+      setErrorVerificacion(null)
+      setVerificando(Boolean(nueva))
+      if (nueva) verificarSesion()
+    }
+    window.addEventListener('storage', cambioCompartido)
     window.addEventListener('sonidovivo:sesion-expirada', cerrarSesion)
     verificarSesion()
     return () => {
       version.current += 1
       solicitud.current?.abort()
+      window.removeEventListener('storage', cambioCompartido)
       window.removeEventListener('sonidovivo:sesion-expirada', cerrarSesion)
     }
   }, [cerrarSesion, verificarSesion])
@@ -78,7 +97,7 @@ export function SesionProvider(props) {
   }
 
   function sincronizarUsuario(usuario, token) {
-    if (!token || token !== sesionService.leerToken() || sesionService.leerSesion()?.usuario.id !== usuario.id) return
+    if (!sesionService.sesionVigente(token) || sesionService.leerSesion()?.usuario.id !== usuario.id) return
     const nueva = { usuario, token }
     sesionService.guardarSesion(nueva)
     setSesion(nueva)

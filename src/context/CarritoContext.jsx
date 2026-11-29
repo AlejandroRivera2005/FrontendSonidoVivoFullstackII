@@ -5,6 +5,7 @@ import { useProductosOpcional } from './ProductosContext'
 const CarritoContext = createContext(null)
 
 const clave = 'carrito_v2'
+const maximoLineas = 100
 
 function leerCarrito() {
   try {
@@ -43,12 +44,26 @@ export function ProveedorCarrito(props) {
     cambiar((actual) => actual.map((item) => ({ ...item, producto: catalogo.productos.find((p) => p.id === item.producto.id) ?? { ...item.producto, stock: 0 } })))
   }, [catalogo?.productos, catalogo?.cargando, catalogo?.error])
 
+  function estadoProducto(producto, actuales = items) {
+    const existente = actuales.find((item) => item.producto.id === producto.id)
+    const cantidad = existente?.cantidad ?? 0
+    if (catalogo?.cargando) return { cantidad, motivo: 'Actualizando catálogo' }
+    if (catalogo?.error) return { cantidad, motivo: 'Catálogo no disponible' }
+    const vigente = catalogo ? catalogo.productos.find((p) => p.id === producto.id) : producto
+    if (!vigente || vigente.stock === 0) return { cantidad, motivo: 'Sin stock' }
+    if (catalogo && (!Number.isInteger(vigente.stock) || vigente.stock < 0)) return { cantidad, motivo: 'Stock no disponible' }
+    if (!puedeAgregarMas(vigente, cantidad)) return { cantidad, motivo: 'Stock máximo en carrito' }
+    if (!existente && actuales.length >= maximoLineas) return { cantidad, motivo: 'Carrito lleno (100 productos)' }
+    return { cantidad, motivo: null, vigente }
+  }
+
   function add(producto) {
-    const vigente = catalogo && !catalogo.cargando && !catalogo.error ? catalogo.productos.find((p) => p.id === producto.id) : producto
-    if (!vigente) return false
-    const existente = referencia.current.find((i) => i.producto.id === vigente.id)
-    if (!puedeAgregarMas(vigente, existente?.cantidad ?? 0)) return false
-    cambiar((actual) => existente ? actual.map((i) => i.producto.id === vigente.id ? { producto: vigente, cantidad: i.cantidad + 1 } : i) : [...actual, { producto: vigente, cantidad: 1 }])
+    if (!producto) return false
+    const { vigente, motivo } = estadoProducto(producto, referencia.current)
+    if (motivo) return false
+    cambiar((actual) => actual.some((i) => i.producto.id === vigente.id)
+      ? actual.map((i) => i.producto.id === vigente.id ? { producto: vigente, cantidad: i.cantidad + 1 } : i)
+      : [...actual, { producto: vigente, cantidad: 1 }])
     return true
   }
 
@@ -57,7 +72,8 @@ export function ProveedorCarrito(props) {
   }
 
   function increment(id) {
-    cambiar((actual) => actual.map((i) => i.producto.id === id && puedeAgregarMas(i.producto, i.cantidad) ? { ...i, cantidad: i.cantidad + 1 } : i))
+    const existente = referencia.current.find((i) => i.producto.id === id)
+    return existente ? add(existente.producto) : false
   }
 
   function vaciar() {
@@ -67,7 +83,7 @@ export function ProveedorCarrito(props) {
   const totalItems = items.reduce((suma, i) => suma + i.cantidad, 0)
   const totalPrecio = items.reduce((suma, i) => suma + i.producto.precio * i.cantidad, 0)
 
-  const valor = { items, add, remove, increment, vaciar, totalItems, totalPrecio }
+  const valor = { items, add, remove, increment, vaciar, totalItems, totalPrecio, estadoProducto }
 
   return <CarritoContext.Provider value={valor}>{props.children}</CarritoContext.Provider>
 }
