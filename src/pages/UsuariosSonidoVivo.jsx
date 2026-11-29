@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Container, Row, Col } from "react-bootstrap";
 import { toast } from "react-toastify";
 import FormField from "../components/molecules/FormField";
@@ -24,6 +24,8 @@ function UsuariosSonidoVivo() {
   const [form, setForm] = useState(form_inicial);
   const [errors, setErrors] = useState({});
   const [idEditando, setIdEditando] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const bloqueo = useRef(false);
 
   const handleChange = (e) => {
     if (!e || !e.target) return;
@@ -39,34 +41,41 @@ function UsuariosSonidoVivo() {
   };
 
   const handleSubmit = async (e) => {
-    try {
     e.preventDefault();
+    if (bloqueo.current) return;
     const erroresValidacion = validarFormularioUsuario(form, usuariosCtx.usuarios, idEditando);
     if (Object.keys(erroresValidacion).length > 0) {
       setErrors(erroresValidacion);
       toast.error("Por favor, corrige los errores del formulario.");
       return;
     }
-
     const datos = {
       nombre: form.nombre.trim(),
       email: form.email.trim().toLowerCase(),
       rol: form.rol,
       ...(idEditando === null || form.password ? { password: form.password } : {}),
     };
-
-    if (idEditando !== null) {
-      await usuariosCtx.actualizar(idEditando, datos);
-      toast.success(`Usuario "${datos.nombre}" actualizado correctamente.`);
-    } else {
-      await usuariosCtx.crear(datos);
-      toast.success(`Usuario "${datos.nombre}" agregado correctamente.`);
+    bloqueo.current = true;
+    setOcupado(true);
+    try {
+      if (idEditando !== null) {
+        await usuariosCtx.actualizar(idEditando, datos);
+        toast.success(`Usuario "${datos.nombre}" actualizado correctamente.`);
+      } else {
+        await usuariosCtx.crear(datos);
+        toast.success(`Usuario "${datos.nombre}" agregado correctamente.`);
+      }
+      limpiarFormulario();
+    } catch (error) {
+      toast.error(obtenerMensajeError(error));
+    } finally {
+      bloqueo.current = false;
+      setOcupado(false);
     }
-    limpiarFormulario();
-    } catch (error) { toast.error(obtenerMensajeError(error)); }
   };
 
   const editar = (usuario) => {
+    if (bloqueo.current) return;
     setIdEditando(usuario.id);
     setForm({
       nombre: usuario.nombre ?? "",
@@ -78,12 +87,19 @@ function UsuariosSonidoVivo() {
   };
 
   const eliminar = async (usuario) => {
-    if (!window.confirm(`¿Eliminar a ${usuario.nombre}?`)) return;
+    if (bloqueo.current || !window.confirm(`¿Eliminar a ${usuario.nombre}?`)) return;
+    bloqueo.current = true;
+    setOcupado(true);
     try {
-    await usuariosCtx.eliminar(usuario.id);
-    if (usuario.id === idEditando) limpiarFormulario();
-    toast.info(`Usuario "${usuario.nombre}" eliminado.`);
-    } catch (error) { toast.error(obtenerMensajeError(error)); }
+      await usuariosCtx.eliminar(usuario.id);
+      if (usuario.id === idEditando) limpiarFormulario();
+      toast.info(`Usuario "${usuario.nombre}" eliminado.`);
+    } catch (error) {
+      toast.error(obtenerMensajeError(error));
+    } finally {
+      bloqueo.current = false;
+      setOcupado(false);
+    }
   };
 
   return (
@@ -105,6 +121,7 @@ function UsuariosSonidoVivo() {
             </h3>
 
             <form onSubmit={handleSubmit} noValidate>
+              <fieldset disabled={ocupado} className="producto-form-fieldset">
               <FormField
                 label="Nombre"
                 name="nombre"
@@ -157,6 +174,7 @@ function UsuariosSonidoVivo() {
                   <Boton label="Cancelar" variant="secondary" onClick={limpiarFormulario} />
                 )}
               </div>
+              </fieldset>
             </form>
           </div>
         </Col>
@@ -165,7 +183,14 @@ function UsuariosSonidoVivo() {
           <div className="p-3 p-md-4 border rounded bg-white shadow-sm">
             <h3 className="h5 mb-3">Usuarios ({usuariosCtx.usuarios.length})</h3>
 
-            {usuariosCtx.usuarios.length === 0 ? (
+            {usuariosCtx.cargando ? (
+              <p role="status">Cargando usuarios...</p>
+            ) : usuariosCtx.error ? (
+              <div role="alert">
+                <p>{obtenerMensajeError(usuariosCtx.error)}</p>
+                <Boton label="Reintentar" onClick={() => usuariosCtx.recargar().catch(() => {})} />
+              </div>
+            ) : usuariosCtx.usuarios.length === 0 ? (
               <p className="text-muted mb-0">No hay usuarios registrados.</p>
             ) : (
               <ul className="record-grid">
@@ -182,8 +207,8 @@ function UsuariosSonidoVivo() {
                       </span></div>
                     </div>
                     <div className="d-flex flex-wrap gap-2">
-                      <Boton label="Editar" variant="outline-primary" onClick={() => editar(u)} />
-                      {Number(u.id) !== Number(sesionActual?.id) && <Boton label="Eliminar" variant="danger" onClick={() => eliminar(u)} />}
+                      <Boton label="Editar" variant="outline-primary" onClick={() => editar(u)} disabled={ocupado} />
+                      {Number(u.id) !== Number(sesionActual?.id) && <Boton label="Eliminar" variant="danger" onClick={() => eliminar(u)} disabled={ocupado} />}
                     </div>
                   </li>
                 ))}

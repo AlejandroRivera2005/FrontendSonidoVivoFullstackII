@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import * as sesionService from '../service/sesionService'
 
 const SesionContext = createContext(null)
@@ -6,44 +6,58 @@ const SesionContext = createContext(null)
 export function SesionProvider(props) {
   const [sesion, setSesion] = useState(sesionService.leerSesion)
   const [verificando, setVerificando] = useState(() => Boolean(sesionService.leerToken()))
+  const [errorVerificacion, setErrorVerificacion] = useState(null)
   const version = useRef(0)
   const solicitud = useRef(null)
 
-  function cerrarSesion() {
+  const cerrarSesion = useCallback(() => {
     version.current += 1
     solicitud.current?.abort()
+    solicitud.current = null
     sesionService.borrarSesion()
     setSesion(null)
+    setErrorVerificacion(null)
     setVerificando(false)
-  }
+  }, [])
+
+  const verificarSesion = useCallback(async () => {
+    const token = sesionService.leerToken()
+    if (!token) {
+      cerrarSesion()
+      return
+    }
+    const actual = ++version.current
+    solicitud.current?.abort()
+    const controller = new AbortController()
+    solicitud.current = controller
+    const vigente = () => !controller.signal.aborted && version.current === actual && sesionService.leerToken() === token
+    setVerificando(true)
+    setErrorVerificacion(null)
+    try {
+      const usuario = await sesionService.obtenerPerfil(controller.signal)
+      if (!vigente()) return
+      const nueva = { usuario, token }
+      sesionService.guardarSesion(nueva)
+      setSesion(nueva)
+    } catch (error) {
+      if (!vigente()) return
+      if (error.response?.status === 401 || error.response?.status === 403) cerrarSesion()
+      else setErrorVerificacion(error)
+    } finally {
+      if (vigente()) setVerificando(false)
+      if (solicitud.current === controller) solicitud.current = null
+    }
+  }, [cerrarSesion])
 
   useEffect(() => {
-    const controller = new AbortController()
-    const actual = version.current
-    const token = sesionService.leerToken()
-    const expirar = () => cerrarSesion()
-    window.addEventListener('sonidovivo:sesion-expirada', expirar)
-    if (token) {
-      sesionService.obtenerPerfil(controller.signal)
-        .then((usuario) => {
-          if (controller.signal.aborted || version.current !== actual || sesionService.leerToken() !== token) return
-          const nueva = { usuario, token }
-          sesionService.guardarSesion(nueva)
-          setSesion(nueva)
-        })
-        .catch(() => {
-          if (!controller.signal.aborted && version.current === actual && sesionService.leerToken() === token) cerrarSesion()
-        })
-        .finally(() => {
-          if (!controller.signal.aborted && version.current === actual) setVerificando(false)
-        })
-    }
+    window.addEventListener('sonidovivo:sesion-expirada', cerrarSesion)
+    verificarSesion()
     return () => {
-      controller.abort()
+      version.current += 1
       solicitud.current?.abort()
-      window.removeEventListener('sonidovivo:sesion-expirada', expirar)
+      window.removeEventListener('sonidovivo:sesion-expirada', cerrarSesion)
     }
-  }, [])
+  }, [cerrarSesion, verificarSesion])
 
   async function iniciarSesion(email, password) {
     cerrarSesion()
@@ -70,7 +84,8 @@ export function SesionProvider(props) {
     setSesion(nueva)
   }
 
-  return <SesionContext.Provider value={{ usuario: sesion?.usuario ?? null, token: sesion?.token ?? null, verificando, iniciarSesion, cerrarSesion, sincronizarUsuario }}>{props.children}</SesionContext.Provider>
+  const visible = !verificando && !errorVerificacion ? sesion : null
+  return <SesionContext.Provider value={{ usuario: visible?.usuario ?? null, token: visible?.token ?? null, verificando, errorVerificacion, verificarSesion, iniciarSesion, cerrarSesion, sincronizarUsuario }}>{props.children}</SesionContext.Provider>
 }
 
 export function useSesion() {

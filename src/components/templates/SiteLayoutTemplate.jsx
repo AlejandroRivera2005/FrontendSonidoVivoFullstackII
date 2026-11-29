@@ -35,7 +35,7 @@ function SiteLayoutTemplate(props) {
   }
 
   const items = (props.admin ? menuAdmin : menuTienda).filter((item) => {
-    if (item.acceso === "invitado") return !usuario && !sesion.verificando;
+    if (item.acceso === "invitado") return !usuario && !sesion.verificando && !sesion.errorVerificacion;
     if (item.acceso === "usuario") return Boolean(usuario);
     if (item.acceso === "admin") return esAdmin;
     return true;
@@ -53,6 +53,13 @@ function SiteLayoutTemplate(props) {
         nombreUsuario={usuario?.nombre}
       />
       <main className="main-content">
+        {sesion.errorVerificacion && (
+          <div className="alert alert-warning m-3" role="alert">
+            <p>No se pudo recuperar tu sesión.</p>
+            <button type="button" className="btn btn-primary me-2" onClick={sesion.verificarSesion}>Reintentar</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={cerrarSesion}>Cerrar sesión</button>
+          </div>
+        )}
         <Outlet />
       </main>
       <Footer admin={props.admin} />

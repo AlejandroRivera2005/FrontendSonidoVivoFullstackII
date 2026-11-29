@@ -23,7 +23,14 @@ function MenuPageTemplate(props) {
         </Row>
       )}
 
-      {listaItems.length === 0 ? (
+      {props.cargando ? (
+        <p role="status">Cargando elementos...</p>
+      ) : props.error ? (
+        <div className="alert alert-danger" role="alert">
+          <p>{props.error}</p>
+          {props.onReintentar && <button type="button" className="btn btn-outline-danger" onClick={props.onReintentar}>Reintentar</button>}
+        </div>
+      ) : listaItems.length === 0 ? (
         <p className="text-muted">No hay elementos disponibles en este momento.</p>
       ) : (
         <div className={`content-grid${props.tipo === "blog" ? " content-grid--blog" : ""}`}>

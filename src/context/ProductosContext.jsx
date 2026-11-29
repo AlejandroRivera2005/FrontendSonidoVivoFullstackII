@@ -8,15 +8,20 @@ export function ProductosProvider(props) {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
   const secuencia = useRef(0)
+  const necesitaRecarga = useRef(true)
 
   const recargar = useCallback(async (signal) => {
+    necesitaRecarga.current = true
     const actual = ++secuencia.current
     const vigente = () => actual === secuencia.current && !signal?.aborted
     setCargando(true)
     setError(null)
     try {
       const lista = await productoService.listarProductos(signal)
-      if (vigente()) setProductos(lista)
+      if (vigente()) {
+        necesitaRecarga.current = false
+        setProductos(lista)
+      }
       return lista
     } catch (err) {
       if (vigente()) setError(err)
@@ -37,10 +42,15 @@ export function ProductosProvider(props) {
     setCargando(false)
   }
 
+  function recuperarCatalogoSiNecesario() {
+    if (necesitaRecarga.current) recargar().catch(() => {})
+  }
+
   async function crear(datos) {
     const producto = await productoService.crearProducto(datos)
     invalidarCarga()
     setProductos((actual) => [...actual.filter((p) => p.id !== producto.id), producto])
+    recuperarCatalogoSiNecesario()
     return producto
   }
 
@@ -48,6 +58,7 @@ export function ProductosProvider(props) {
     const producto = await productoService.actualizarProducto(id, cambios)
     invalidarCarga()
     setProductos((actual) => actual.some((p) => p.id === id) ? actual.map((p) => p.id === id ? producto : p) : [...actual, producto])
+    recuperarCatalogoSiNecesario()
     return producto
   }
 
@@ -55,6 +66,7 @@ export function ProductosProvider(props) {
     await productoService.eliminarProducto(id)
     invalidarCarga()
     setProductos((actual) => actual.filter((p) => p.id !== id))
+    recuperarCatalogoSiNecesario()
   }
 
   return <ProductosContext.Provider value={{ productos, cargando, error, recargar, crear, actualizar, eliminar }}>{props.children}</ProductosContext.Provider>

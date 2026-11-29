@@ -20,6 +20,17 @@ export default function AutorizacionRuta(props) {
     )
   }
 
+  if (sesion.errorVerificacion) {
+    if (!admin) return null
+    return (
+      <div className="p-4" role="alert">
+        <p>No se pudo verificar tu sesión. Intenta nuevamente.</p>
+        <button type="button" className="btn btn-primary me-2" onClick={sesion.verificarSesion}>Reintentar</button>
+        <button type="button" className="btn btn-outline-secondary" onClick={sesion.cerrarSesion}>Cerrar sesión</button>
+      </div>
+    )
+  }
+
   if (!sesion.usuario) {
     return (
       <Navigate

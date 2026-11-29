@@ -348,7 +348,7 @@ function AdminSonidoVivo() {
             {productosCtx.cargando ? (
               <p role="status">Cargando productos...</p>
             ) : productosCtx.error ? (
-              <div className="alert alert-danger" role="alert">{obtenerMensajeError(productosCtx.error)}</div>
+              <div className="alert alert-danger" role="alert"><p>{obtenerMensajeError(productosCtx.error)}</p><Boton label="Reintentar" onClick={() => productosCtx.recargar().catch(() => {})} disabled={bloqueado} /></div>
             ) : productosCtx.productos.length === 0 ? (
               <p className="text-muted mb-0">No hay productos registrados.</p>
             ) : (

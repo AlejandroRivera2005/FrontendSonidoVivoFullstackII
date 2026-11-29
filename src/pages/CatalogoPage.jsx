@@ -8,6 +8,7 @@ import Input from "../components/atoms/Input";
 import { useProductos } from "../context/ProductosContext";
 import { useCart } from "../context/CarritoContext";
 import { useTituloPagina } from "../hooks/useTituloPagina";
+import { obtenerMensajeError } from "../service/api";
 
 function normalizar(texto) {
   return String(texto ?? "")
@@ -109,6 +110,9 @@ function CatalogoPage() {
       filtros={componenteFiltros}
       acciones={botonCheckout}
       items={visibles}
+      cargando={productosCtx.cargando}
+      error={productosCtx.error ? obtenerMensajeError(productosCtx.error) : null}
+      onReintentar={() => productosCtx.recargar().catch(() => {})}
       renderItem={(producto) => (
         <Articulo producto={producto} onVer={verProducto} />
       )}

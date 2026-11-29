@@ -18,6 +18,9 @@ function Articulo(props) {
       <Card.Img
         variant="top"
         src={imagen || imagenRespaldo}
+        onError={(evento) => {
+          if (evento.currentTarget.src !== new URL(imagenRespaldo, window.location.href).href) evento.currentTarget.src = imagenRespaldo;
+        }}
         alt=""
         className="card-producto__imagen p-3 imagen-tarjeta"
       />

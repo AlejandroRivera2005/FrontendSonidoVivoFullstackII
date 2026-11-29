@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
 import { toast } from "react-toastify";
 import Boton from "../components/atoms/boton/Boton";
@@ -7,16 +7,29 @@ import { useProductos } from "../context/ProductosContext";
 import { useCart } from "../context/CarritoContext";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import imagenRespaldo from "../assets/hero.png";
+import { obtenerMensajeError } from "../service/api";
 
 function DetalleProductoPage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { id } = useParams();
-  const { productos } = useProductos();
+  const { productos, cargando, error, recargar } = useProductos();
   const carrito = useCart();
 
   const producto = productos.find((p) => String(p.id) === String(id)) ?? null;
-  useTituloPagina(producto ? producto.nombre : "Producto no encontrado");
+  useTituloPagina(cargando ? "Cargando producto" : error ? "Error de catálogo" : producto ? producto.nombre : "Producto no encontrado");
+
+  if (cargando || error) {
+    return (
+      <Container fluid className="py-4">
+        {cargando ? <p role="status">Cargando producto...</p> : (
+          <div role="alert">
+            <p>{obtenerMensajeError(error)}</p>
+            <Boton label="Reintentar" onClick={() => recargar().catch(() => {})} />
+          </div>
+        )}
+      </Container>
+    );
+  }
 
   if (!producto) {
     return (
@@ -49,10 +62,7 @@ function DetalleProductoPage() {
     }
   };
 
-  const volver = () => {
-  if (location.key !== "default") navigate(-1); 
-  else navigate("/catalogo");                 
-};
+  const volver = () => navigate("/catalogo");
 
   return (
     <Container fluid className="py-4">
@@ -72,6 +82,9 @@ function DetalleProductoPage() {
           <div className="p-4 border rounded bg-white shadow-sm text-center">
             <img
               src={imagen || imagenRespaldo}
+              onError={(evento) => {
+                if (evento.currentTarget.src !== new URL(imagenRespaldo, window.location.href).href) evento.currentTarget.src = imagenRespaldo;
+              }}
               alt={nombre}
               className="img-fluid detalle-imagen"
             />
