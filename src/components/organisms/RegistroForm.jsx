@@ -56,6 +56,7 @@ function RegistroForm(props) {
         name="nombre"
         value={form.nombre}
         onChange={handleChange}
+          disabled={procesando}
         placeholder="Tu nombre"
         autoComplete="name"
         error={errors.nombre}
@@ -67,6 +68,7 @@ function RegistroForm(props) {
         name="email"
         value={form.email}
         onChange={handleChange}
+          disabled={procesando}
         placeholder="tucorreo@email.com"
         autoComplete="email"
         error={errors.email}
@@ -78,6 +80,7 @@ function RegistroForm(props) {
         name="password"
         value={form.password}
         onChange={handleChange}
+          disabled={procesando}
         placeholder="••••••••"
         autoComplete="new-password"
         error={errors.password}
@@ -89,6 +92,7 @@ function RegistroForm(props) {
         name="confirmarPassword"
         value={form.confirmarPassword}
         onChange={handleChange}
+          disabled={procesando}
         placeholder="••••••••"
         autoComplete="new-password"
         error={errors.confirmarPassword}

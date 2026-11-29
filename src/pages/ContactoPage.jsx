@@ -56,6 +56,7 @@ function ContactoPage() {
           name="nombre"
           value={form.nombre}
           onChange={handleChange}
+          disabled={procesando}
           placeholder="Escribe tu nombre"
           error={errors.nombre}
         />
@@ -66,6 +67,7 @@ function ContactoPage() {
           name="email"
           value={form.email}
           onChange={handleChange}
+          disabled={procesando}
           placeholder="tucorreo@email.com"
           error={errors.email}
         />
@@ -76,6 +78,7 @@ function ContactoPage() {
           name="mensaje"
           value={form.mensaje}
           onChange={handleChange}
+          disabled={procesando}
           placeholder="Escribe tu mensaje aquí..."
           error={errors.mensaje}
         />

@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { leerToken, borrarSesion } from './sesionService'
+import { leerToken, borrarSesion, sesionVigente } from './sesionService'
 
 const urlApi = (
   import.meta.env.VITE_API_URL || '/api'
@@ -53,6 +53,10 @@ api.interceptors.request.use(
 
     const token = leerToken()
 
+    if (token && !sesionVigente(token)) {
+      throw Object.assign(new Error('La sesión cambió en otra pestaña.'), { code: 'ERR_CANCELED' })
+    }
+
     if (token) {
       config.headers.set(
         'Authorization',
@@ -88,7 +92,8 @@ api.interceptors.response.use(
       error.response?.status === 401 &&
       !publica &&
       tokenActual &&
-      tokenSolicitud === tokenActual
+      tokenSolicitud === tokenActual &&
+      sesionVigente(tokenActual)
     ) {
       borrarSesion()
 

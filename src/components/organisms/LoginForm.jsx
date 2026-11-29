@@ -49,6 +49,7 @@ function LoginForm(props) {
         name="email"
         value={form.email}
         onChange={handleChange}
+          disabled={procesando}
         placeholder="tucorreo@email.com"
         error={errors.email}
       />
@@ -59,6 +60,7 @@ function LoginForm(props) {
         name="password"
         value={form.password}
         onChange={handleChange}
+          disabled={procesando}
         placeholder="••••••••"
         error={errors.password}
       />

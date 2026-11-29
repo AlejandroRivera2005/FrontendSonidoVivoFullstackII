@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { leerToken } from '../service/sesionService'
+import { sesionVigente } from '../service/sesionService'
 
 export function useListaProtegida(clave, cargar) {
   const [estado, setEstado] = useState({ clave: null, lista: [], cargando: false, error: null })
   const secuencia = useRef(0)
-  const vigente = useCallback(() => Boolean(clave && leerToken() === clave), [clave])
+  const vigente = useCallback(() => sesionVigente(clave), [clave])
 
   const recargar = useCallback(async (signal) => {
     if (!vigente()) return []

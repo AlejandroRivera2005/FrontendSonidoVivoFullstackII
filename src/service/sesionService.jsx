@@ -1,40 +1,50 @@
 import { api } from './api'
 
-const clave = 'sonidovivo_sesion_api'
+export const claveSesion = 'sonidovivo_sesion_api'
 
-export function leerSesion() {
+function leerPersistida() {
   try {
-    const sesion = JSON.parse(
-      localStorage.getItem(clave)
-    )
-
-    return sesion?.token && sesion?.usuario
-      ? sesion
-      : null
+    const sesion = JSON.parse(localStorage.getItem(claveSesion))
+    return typeof sesion?.token === 'string' && sesion.token && sesion.usuario ? sesion : null
   } catch {
     return null
   }
 }
 
+let sesionLocal = leerPersistida()
+
+export function leerSesion() {
+  return sesionLocal
+}
+
 export function leerToken() {
-  return leerSesion()?.token ?? null
+  return sesionLocal?.token ?? null
+}
+
+export function sesionVigente(token) {
+  return Boolean(token && token === leerToken() && token === leerPersistida()?.token)
+}
+
+export function adoptarSesionCompartida() {
+  sesionLocal = leerPersistida()
+  return sesionLocal
 }
 
 export function guardarSesion(sesion) {
-  localStorage.setItem(
-    clave,
-    JSON.stringify(sesion)
-  )
+  localStorage.setItem(claveSesion, JSON.stringify(sesion))
+  sesionLocal = sesion
 }
 
 export function borrarSesion() {
-  localStorage.removeItem(clave)
+  const token = leerToken()
+  sesionLocal = null
+  if (token && leerPersistida()?.token === token) localStorage.removeItem(claveSesion)
 }
 
 export async function iniciarSesion(email, password, signal) {
   const respuesta = await api.post('/auth/login', { email, password }, { signal })
   const { usuario, token } = respuesta.data ?? {}
-  if (!usuario || !token) throw new Error('El servidor no devolvió una sesión válida.')
+  if (!usuario || typeof token !== 'string' || !token) throw new Error('El servidor no devolvió una sesión válida.')
   return { usuario, token }
 }
 

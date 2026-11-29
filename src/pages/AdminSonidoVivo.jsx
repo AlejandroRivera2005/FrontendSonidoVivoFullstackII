@@ -5,6 +5,8 @@ import { toast } from "react-toastify";
 import FormField from "../components/molecules/FormField";
 import Boton from "../components/atoms/boton/Boton";
 import { useProductos } from "../context/ProductosContext";
+import { useSesion } from "../context/SesionContext";
+import { sesionVigente } from "../service/sesionService";
 import { formatoPrecio } from "../utils/formatoPrecio";
 import { esVacio, validarFormularioProducto } from "../utils/validaciones";
 import { obtenerMensajeError } from "../service/api";
@@ -49,6 +51,8 @@ const form_inicial = {
 function AdminSonidoVivo() {
   useTituloPagina("Administrar productos");
   const productosCtx = useProductos();
+  const sesion = useSesion();
+  const bloqueo = useRef(false);
 
   const [form, setForm] = useState(form_inicial);
   const [errors, setErrors] = useState({});
@@ -78,13 +82,14 @@ function AdminSonidoVivo() {
 
   async function seleccionarArchivo(evento) {
     const archivo = evento.target.files?.[0];
-    if (!archivo) return;
+    if (!archivo || bloqueo.current || bloqueado) return;
     limpiarImagenNueva();
     setErrors((prev) => ({ ...prev, imagen: "" }));
     if (!tiposImagen.includes(archivo.type) || archivo.size === 0 || archivo.size > maximoBytes) {
       setErrors((prev) => ({ ...prev, imagen: "Selecciona un JPG, PNG o WebP de hasta 2 MiB." }));
       return;
     }
+    bloqueo.current = true;
     setLeyendo(true);
     try {
       const datos = await leerArchivo(archivo);
@@ -96,6 +101,7 @@ function AdminSonidoVivo() {
     } catch {
       setErrors((prev) => ({ ...prev, imagen: "El archivo no contiene una imagen que pueda visualizarse." }));
     } finally {
+      bloqueo.current = false;
       setLeyendo(false);
     }
   }
@@ -121,7 +127,7 @@ function AdminSonidoVivo() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (bloqueado) return;
+    if (bloqueado || bloqueo.current || !sesionVigente(sesion.token)) return;
     const erroresValidacion = validarFormularioProducto(form);
     if (!vistaPrevia) erroresValidacion.imagen = "Selecciona una imagen para el producto.";
     if (errors.imagen) erroresValidacion.imagen = errors.imagen;
@@ -141,6 +147,7 @@ function AdminSonidoVivo() {
       ...(imagenArchivo ? { imagenArchivo } : imagenGaleria ? { imagen: imagenGaleria } : {}),
     };
 
+    bloqueo.current = true;
     setOcupado(true);
     try {
       if (idEditando !== null) {
@@ -154,12 +161,13 @@ function AdminSonidoVivo() {
     } catch (error) {
       toast.error(obtenerMensajeError(error));
     } finally {
+      bloqueo.current = false;
       setOcupado(false);
     }
   };
 
   const editar = (producto) => {
-    if (bloqueado) return;
+    if (bloqueado || bloqueo.current) return;
     setIdEditando(producto.id);
     setImagenActual(producto.imagen ?? "");
     limpiarImagenNueva();
@@ -175,8 +183,10 @@ function AdminSonidoVivo() {
   };
 
   const eliminar = async (producto) => {
-    if (bloqueado) return;
+    if (bloqueado || bloqueo.current || !sesionVigente(sesion.token)) return;
     if (!window.confirm(`¿Eliminar "${producto.nombre}"?`)) return;
+    if (!sesionVigente(sesion.token)) return;
+    bloqueo.current = true;
     setOcupado(true);
     try {
       await productosCtx.eliminar(producto.id);
@@ -185,6 +195,7 @@ function AdminSonidoVivo() {
     } catch (error) {
       toast.error(obtenerMensajeError(error));
     } finally {
+      bloqueo.current = false;
       setOcupado(false);
     }
   };

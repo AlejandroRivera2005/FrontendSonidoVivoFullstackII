@@ -56,7 +56,7 @@ export const validarMensaje = (mensaje) =>
   esVacio(mensaje) ? mensajes.mensajeObligatorio : String(mensaje).length > 2000 ? "El mensaje no puede superar los 2000 caracteres." : "";
 
 export const validarPassword = (password) =>
-  esVacio(password) ? mensajes.passwordObligatoria : "";
+  esVacio(password) ? mensajes.passwordObligatoria : String(password).length > 100 ? "La contraseña no puede superar los 100 caracteres." : "";
 
 export const validarPrecio = (precio) => {
   if (esVacio(precio)) return mensajes.precioObligatorio;
