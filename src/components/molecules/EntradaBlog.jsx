@@ -17,8 +17,7 @@ function EntradaBlog(props) {
         alt=""
         className="p-3 imagen-tarjeta"
         onError={(e) => {
-          e.currentTarget.onerror = null;
-          e.currentTarget.src = imagenRespaldo;
+          if (e.currentTarget.src !== new URL(imagenRespaldo, window.location.href).href) e.currentTarget.src = imagenRespaldo;
         }}
       />
 

@@ -36,6 +36,8 @@ function esRutaPublica(config) {
       ruta === '/saludo' ||
       ruta === '/productos' ||
       ruta.startsWith('/productos/') ||
+      ruta === '/blogs' ||
+      ruta.startsWith('/blogs/') ||
       ruta === '/docs' ||
       ruta === '/docs.json'
     )

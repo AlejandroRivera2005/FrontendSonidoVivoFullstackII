@@ -8,6 +8,7 @@ const menuTienda = [
   { label: "Catálogo", path: "/catalogo" },
   { label: "Blogs", path: "/blogs" },
   { label: "Mis pedidos", path: "/mis-pedidos", acceso: "usuario" },
+  { label: "Mi carrito", path: "/checkout", acceso: "usuario" },
   { label: "Iniciar sesión", path: "/login", acceso: "invitado" },
   { label: "Registrarse", path: "/registro", acceso: "invitado" },
   { label: "STAFF", path: "/staff-login", acceso: "invitado" },
@@ -18,6 +19,7 @@ const menuAdmin = [
   { label: "Productos", path: "/admin" },
   { label: "Pedidos", path: "/pedidos" },
   { label: "Usuarios", path: "/usuarios" },
+  { label: "Blogs", path: "/admin/blogs" },
   { label: "Mensajes", path: "/contactos" },
   { label: "Ver tienda", path: "/", destacado: true },
 ];

@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
 import Boton from "../components/atoms/boton/Boton";
-import blogs from "../data/blogs.json";
+import { obtenerBlog } from "../service/blogService";
+import { obtenerMensajeError } from "../service/api";
 import { formatoFecha } from "../utils/formatoFecha";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import imagenRespaldo from "../assets/hero.png";
@@ -10,8 +12,29 @@ function DetalleBlog() {
   const navigate = useNavigate();
   const { id } = useParams();
 
-  const entrada = blogs.find((b) => String(b.id) === String(id)) ?? null;
-  useTituloPagina(entrada ? entrada.titulo : "Publicación no encontrada");
+  const [estado, setEstado] = useState({ id: null, entrada: null, cargando: true, error: null });
+  const [intento, setIntento] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setEstado({ id, entrada: null, cargando: true, error: null });
+    obtenerBlog(id, controller.signal).then((entrada) => {
+      if (!controller.signal.aborted) setEstado({ id, entrada, cargando: false, error: null });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setEstado({ id, entrada: null, cargando: false, error: error.response?.status === 404 ? null : error });
+    });
+    return () => controller.abort();
+  }, [id, intento]);
+  const visible = estado.id === id ? estado : { entrada: null, cargando: true, error: null };
+  const entrada = visible.entrada;
+  useTituloPagina(visible.cargando ? "Cargando publicación" : visible.error ? "Error al cargar publicación" : entrada ? entrada.titulo : "Publicación no encontrada");
+
+  if (visible.cargando) return <Container fluid className="py-4"><p role="status">Cargando publicación...</p></Container>;
+  if (visible.error) return (
+    <Container fluid className="py-4">
+      <div className="alert alert-danger" role="alert">{obtenerMensajeError(visible.error)}</div>
+      <Boton label="Reintentar" onClick={() => setIntento((valor) => valor + 1)} />
+    </Container>
+  );
 
   if (!entrada) {
     return (
@@ -39,7 +62,7 @@ function DetalleBlog() {
           <Boton className="volver-catalogo-btn"
             label="← Volver al blog"
             variant="text"
-            onClick={() => navigate(-1)}
+            onClick={() => navigate("/blogs")}
           />
         </Col>
       </Row>
@@ -65,8 +88,7 @@ function DetalleBlog() {
                 alt={titulo}
                 className="img-fluid detalle-imagen"
                 onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = imagenRespaldo;
+                  if (e.currentTarget.src !== new URL(imagenRespaldo, window.location.href).href) e.currentTarget.src = imagenRespaldo;
                 }}
               />
             </div>

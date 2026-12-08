@@ -1,97 +1,106 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
-
-import { useProductosOpcional } from './ProductosContext'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useSesion } from './SesionContext'
+import { sesionVigente } from '../service/sesionService'
+import * as servicio from '../service/carritoService'
 
 const CarritoContext = createContext(null)
-
-const clave = 'carrito_v2'
-const maximoLineas = 100
-
-function leerCarrito() {
-  try {
-    const guardado = JSON.parse(localStorage.getItem(clave))
-    if (!Array.isArray(guardado)) return []
-    return guardado.filter(
-      (i) => i && i.producto && i.producto.id !== undefined && Number.isInteger(i.cantidad) && i.cantidad > 0,
-    )
-  } catch {
-    return []
-  }
-}
-
-function puedeAgregarMas(producto, cantidadActual) {
-  if (typeof producto.stock !== 'number') return true
-  return cantidadActual < producto.stock
-}
+const vacio = { items: [], totalItems: 0, totalPrecio: 0, puedeComprar: false }
 
 export function ProveedorCarrito(props) {
-  const [items, setItems] = useState(leerCarrito)
-  const referencia = useRef(items)
-  const catalogo = useProductosOpcional()
+  const sesion = useSesion()
+  const token = sesion.usuario ? sesion.token : null
+  const [estado, setEstado] = useState({ token: null, datos: vacio, cargando: false, ocupado: false, error: null })
+  const bloqueo = useRef(null)
+  const secuencia = useRef(0)
+  const vigente = useCallback(() => sesionVigente(token), [token])
+  const visible = estado.token === token ? estado : { datos: vacio, cargando: Boolean(token), ocupado: false, error: null }
 
-  function cambiar(operacion) {
-    const nuevo = operacion(referencia.current)
-    referencia.current = nuevo
-    setItems(nuevo)
+  const recargar = useCallback(async (signal) => {
+    if (!vigente() || bloqueo.current?.token === token) return
+    const numero = ++secuencia.current
+    const aplicar = () => vigente() && !signal?.aborted && numero === secuencia.current
+    setEstado((anterior) => ({ token, datos: anterior.token === token ? anterior.datos : vacio, cargando: true, ocupado: false, error: null }))
+    try {
+      const datos = await servicio.obtenerCarrito(signal)
+      if (aplicar()) setEstado({ token, datos, cargando: false, ocupado: false, error: null })
+    } catch (error) {
+      if (aplicar()) setEstado((anterior) => ({ ...anterior, cargando: false, error }))
+      throw error
+    }
+  }, [token, vigente])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    if (token) recargar(controller.signal).catch(() => {})
+    else setEstado({ token: null, datos: vacio, cargando: false, ocupado: false, error: null })
+    const enfocar = () => recargar(controller.signal).catch(() => {})
+    window.addEventListener('focus', enfocar)
+    return () => {
+      controller.abort()
+      secuencia.current += 1
+      window.removeEventListener('focus', enfocar)
+    }
+  }, [token, recargar])
+
+  async function cambiar(operacion) {
+    if (!vigente() || visible.cargando || bloqueo.current?.token === token) throw new Error('El carrito no está disponible todavía.')
+    const actual = { token }
+    bloqueo.current = actual
+    const numero = ++secuencia.current
+    const aplicar = () => vigente() && numero === secuencia.current
+    setEstado((anterior) => ({ ...anterior, ocupado: true }))
+    try {
+      const datos = await operacion()
+      if (!aplicar()) throw Object.assign(new Error('La sesión cambió.'), { code: 'ERR_CANCELED' })
+      setEstado({ token, datos, cargando: false, ocupado: false, error: null })
+      return true
+    } catch (error) {
+      if (aplicar()) setEstado((anterior) => ({ ...anterior, ocupado: false, error }))
+      if (bloqueo.current === actual) bloqueo.current = null
+      if (aplicar()) await recargar().catch(() => {})
+      throw error
+    } finally {
+      if (bloqueo.current === actual) bloqueo.current = null
+    }
   }
 
-  useEffect(() => {
-    try { localStorage.setItem(clave, JSON.stringify(items)) } catch {}
-  }, [items])
-
-  useEffect(() => {
-    if (!catalogo || catalogo.cargando || catalogo.error) return
-    cambiar((actual) => actual.map((item) => ({ ...item, producto: catalogo.productos.find((p) => p.id === item.producto.id) ?? { ...item.producto, stock: 0 } })))
-  }, [catalogo?.productos, catalogo?.cargando, catalogo?.error])
-
-  function estadoProducto(producto, actuales = items) {
-    const existente = actuales.find((item) => item.producto.id === producto.id)
+  function estadoProducto(producto) {
+    const existente = visible.datos.items.find((item) => item.producto.id === producto.id)
     const cantidad = existente?.cantidad ?? 0
-    if (catalogo?.cargando) return { cantidad, motivo: 'Actualizando catálogo' }
-    if (catalogo?.error) return { cantidad, motivo: 'Catálogo no disponible' }
-    const vigente = catalogo ? catalogo.productos.find((p) => p.id === producto.id) : producto
-    if (!vigente || vigente.stock === 0) return { cantidad, motivo: 'Sin stock' }
-    if (catalogo && (!Number.isInteger(vigente.stock) || vigente.stock < 0)) return { cantidad, motivo: 'Stock no disponible' }
-    if (!puedeAgregarMas(vigente, cantidad)) return { cantidad, motivo: 'Stock máximo en carrito' }
-    if (!existente && actuales.length >= maximoLineas) return { cantidad, motivo: 'Carrito lleno (100 productos)' }
-    return { cantidad, motivo: null, vigente }
+    if (sesion.verificando || sesion.errorVerificacion) return { cantidad, motivo: 'Verifica tu sesión' }
+    if (!token) return { cantidad, motivo: null }
+    if (visible.cargando || visible.ocupado) return { cantidad, motivo: 'Actualizando carrito' }
+    if (visible.error) return { cantidad, motivo: 'Carrito no disponible' }
+    if (producto.stock <= cantidad) return { cantidad, motivo: producto.stock === 0 ? 'Sin stock' : 'Stock máximo en carrito' }
+    if (!existente && visible.datos.items.length >= 100) return { cantidad, motivo: 'Carrito lleno (100 productos)' }
+    return { cantidad, motivo: null }
   }
 
-  function add(producto) {
+  async function add(producto) {
     if (!producto) return false
-    const { vigente, motivo } = estadoProducto(producto, referencia.current)
-    if (motivo) return false
-    cambiar((actual) => actual.some((i) => i.producto.id === vigente.id)
-      ? actual.map((i) => i.producto.id === vigente.id ? { producto: vigente, cantidad: i.cantidad + 1 } : i)
-      : [...actual, { producto: vigente, cantidad: 1 }])
-    return true
-  }
-
-  function remove(id) {
-    cambiar((actual) => actual.filter((i) => i.producto.id !== id))
+    const { cantidad, motivo } = estadoProducto(producto)
+    if (motivo || !token) return false
+    return cambiar(() => servicio.actualizarCantidad(producto.id, cantidad + 1, cantidad))
   }
 
   function increment(id) {
-    const existente = referencia.current.find((i) => i.producto.id === id)
-    return existente ? add(existente.producto) : false
+    const item = visible.datos.items.find((i) => i.producto.id === id)
+    return item ? add(item.producto) : Promise.resolve(false)
+  }
+
+  function remove(id) {
+    return cambiar(() => servicio.eliminarItem(id))
   }
 
   function vaciar() {
-    cambiar(() => [])
+    return cambiar(servicio.vaciarCarrito)
   }
 
-  const totalItems = items.reduce((suma, i) => suma + i.cantidad, 0)
-  const totalPrecio = items.reduce((suma, i) => suma + i.producto.precio * i.cantidad, 0)
-
-  const valor = { items, add, remove, increment, vaciar, totalItems, totalPrecio, estadoProducto }
-
-  return <CarritoContext.Provider value={valor}>{props.children}</CarritoContext.Provider>
+  return <CarritoContext.Provider value={{ ...visible.datos, cargando: visible.cargando, ocupado: visible.ocupado, error: visible.error, recargar, add, increment, remove, vaciar, estadoProducto }}>{props.children}</CarritoContext.Provider>
 }
 
 export function useCart() {
   const contexto = useContext(CarritoContext)
-  if (!contexto) {
-    throw new Error('useCart debe usarse dentro de un ProveedorCarrito')
-  }
+  if (!contexto) throw new Error('useCart debe usarse dentro de un ProveedorCarrito')
   return contexto
 }

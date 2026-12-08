@@ -29,9 +29,7 @@ function MisPedidosPage() {
     );
   }
 
-  const misPedidos = pedidosCtx.pedidos
-    .filter((p) => p.usuarioId === sesionCtx.usuario.id)
-    .sort((a, b) => b.id - a.id);
+  const misPedidos = pedidosCtx.mios;
 
   const textoEntrega = (pedido) => {
     if (pedido.entrega === "envio") return `Envío a domicilio: ${pedido.direccion}`;
@@ -55,12 +53,12 @@ function MisPedidosPage() {
           <div className="p-3 p-md-4 border rounded bg-white shadow-sm">
             <h3 className="h5 mb-3">Pedidos ({misPedidos.length})</h3>
 
-            {pedidosCtx.cargando ? (
+            {pedidosCtx.cargandoMios ? (
               <p role="status">Cargando pedidos...</p>
-            ) : pedidosCtx.error ? (
+            ) : pedidosCtx.errorMios ? (
               <div role="alert">
-                <p>{obtenerMensajeError(pedidosCtx.error)}</p>
-                <Boton label="Reintentar" onClick={() => pedidosCtx.recargar().catch(() => {})} />
+                <p>{obtenerMensajeError(pedidosCtx.errorMios)}</p>
+                <Boton label="Reintentar" onClick={() => pedidosCtx.recargarMios().catch(() => {})} />
               </div>
             ) : misPedidos.length === 0 ? (
               <div className="d-flex flex-column align-items-start gap-3">

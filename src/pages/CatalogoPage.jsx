@@ -5,32 +5,11 @@ import Articulo from "../components/molecules/Articulo";
 import FiltroCategorias from "../components/molecules/FiltroCategorias";
 import Boton from "../components/atoms/boton/Boton";
 import Input from "../components/atoms/Input";
-import { useProductos } from "../context/ProductosContext";
+import { listarProductos, listarCategorias } from "../service/productoService";
+import { useBusqueda } from "../hooks/useBusqueda";
 import { useCart } from "../context/CarritoContext";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { obtenerMensajeError } from "../service/api";
-
-function normalizar(texto) {
-  return String(texto ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
-function filtrarProductos(productos, { texto, categoria }) {
-  const buscado = normalizar(texto);
-  const cat = normalizar(categoria);
-
-  return productos.filter((p) => {
-    const coincideCategoria = !cat || normalizar(p.categoria) === cat;
-    const coincideTexto =
-      !buscado ||
-      normalizar(`${p.nombre} ${p.descripcion} ${p.categoria}`).includes(buscado);
-    return coincideCategoria && coincideTexto;
-  });
-}
-
 
 function CatalogoPage() {
   const navigate = useNavigate();
@@ -38,7 +17,6 @@ function CatalogoPage() {
   const nombre = params.nombre ?? "";
   const texto = params.texto ?? "";
 
-  const productosCtx = useProductos();
   const carrito = useCart();
 
   const [busqueda, setBusqueda] = useState(texto);
@@ -46,10 +24,10 @@ function CatalogoPage() {
     setBusqueda(texto);
   }, [texto]);
 
-  const visibles = filtrarProductos(productosCtx.productos, { texto, categoria: nombre });
-  const categorias = [...new Set(productosCtx.productos.map((p) => p.categoria))];
-
-  const categoriaActiva = categorias.find((c) => normalizar(c) === normalizar(nombre)) ?? nombre;
+  const consulta = useBusqueda(listarProductos, listarCategorias, texto, nombre);
+  const visibles = consulta.items;
+  const categorias = consulta.categorias;
+  const categoriaActiva = nombre;
 
   let titulo = "Catálogo completo";
   if (nombre) titulo = categoriaActiva;
@@ -74,8 +52,8 @@ function CatalogoPage() {
 
   const botonCheckout = (
     <Boton
-      label={`Ir al Checkout (${carrito.totalItems})`}
-      variant="success"
+      label={`Ver carrito (${carrito.totalItems})`}
+      variant="outline-primary"
       onClick={() => navigate("/checkout")}
     />
   );
@@ -110,9 +88,9 @@ function CatalogoPage() {
       filtros={componenteFiltros}
       acciones={botonCheckout}
       items={visibles}
-      cargando={productosCtx.cargando}
-      error={productosCtx.error ? obtenerMensajeError(productosCtx.error) : null}
-      onReintentar={() => productosCtx.recargar().catch(() => {})}
+      cargando={consulta.cargando}
+      error={consulta.error ? obtenerMensajeError(consulta.error) : null}
+      onReintentar={consulta.recargar}
       renderItem={(producto) => (
         <Articulo producto={producto} onVer={verProducto} />
       )}

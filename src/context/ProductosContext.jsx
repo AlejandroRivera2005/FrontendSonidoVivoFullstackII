@@ -32,9 +32,7 @@ export function ProductosProvider(props) {
   }, [])
 
   useEffect(() => {
-    const controller = new AbortController()
-    recargar(controller.signal).catch(() => {})
-    return () => { controller.abort(); secuencia.current += 1 }
+    return () => { secuencia.current += 1 }
   }, [recargar])
 
   function invalidarCarga() {
@@ -78,6 +76,12 @@ export function useProductosOpcional() {
 
 export function useProductos() {
   const contexto = useContext(ProductosContext)
+  const recargar = contexto?.recargar
+  useEffect(() => {
+    const controller = new AbortController()
+    if (recargar) recargar(controller.signal).catch(() => {})
+    return () => controller.abort()
+  }, [recargar])
   if (!contexto) throw new Error('useProductos debe usarse dentro de un ProductosProvider')
   return contexto
 }

@@ -7,7 +7,6 @@ import Selector from "../components/atoms/Selector";
 import FormField from "../components/molecules/FormField";
 import CarritoItem from "../components/molecules/carritoitem/CarritoItem";
 import { useCart } from "../context/CarritoContext";
-import { useProductos } from "../context/ProductosContext";
 import { usePedidos } from "../context/PedidoContext";
 import { formatoPrecio } from "../utils/formatoPrecio";
 import { formatoNumeroTarjeta, formatoVencimiento, formatoCvc } from "../utils/formatoPago";
@@ -39,7 +38,6 @@ function CheckoutPage() {
   useTituloPagina("Checkout");
   const navigate = useNavigate();
   const carrito = useCart();
-  const { productos, recargar: recargarProductos } = useProductos();
   const pedidosCtx = usePedidos();
   const sesionCtx = useSesion();
   const [tipoEntrega, setTipoEntrega] = useState("retiro");
@@ -53,21 +51,26 @@ function CheckoutPage() {
 
   const esEnvio = tipoEntrega === "envio";
 
-  const itemsActuales = carrito.items.map((item) => ({
-    ...item,
-    producto: productos.find((p) => p.id === item.producto.id) ?? item.producto,
-  }));
-  const totalActual = itemsActuales.reduce(
-    (suma, item) => suma + item.producto.precio * item.cantidad,
-    0
-  );
+  const itemsActuales = carrito.items;
+  const totalActual = carrito.totalPrecio;
+  const bloqueo = useRef(false);
+  const bloqueado = confirmado || procesando || carrito.cargando || carrito.ocupado || Boolean(carrito.error);
 
   const irALogin = () => navigate("/login", { state: { desde: "/checkout" } });
 
-  const vaciarCarrito = () => {
-    carrito.vaciar();
-    toast.info("El carrito ha sido vaciado.");
+  const ejecutarCarrito = async (operacion) => {
+    if (bloqueo.current) return;
+    try {
+      await operacion();
+    } catch (error) {
+      toast.error(obtenerMensajeError(error));
+    }
   };
+
+  const vaciarCarrito = () => ejecutarCarrito(async () => {
+    await carrito.vaciar();
+    toast.info("El carrito ha sido vaciado.");
+  });
 
   const handleChange = (e) => {
     if (!e || !e.target) return;
@@ -87,7 +90,7 @@ function CheckoutPage() {
 
   const handleFinalizarCompra = async (e) => {
     e.preventDefault();
-    if (confirmado || procesando) return;
+    if (bloqueado || bloqueo.current) return;
 
     if (!sesionCtx.usuario) {
       toast.error(mensajes.sesionRequerida);
@@ -100,17 +103,8 @@ function CheckoutPage() {
       return;
     }
 
-    const itemConProblema = carrito.items.find((item) => {
-      const actual = productos.find((p) => p.id === item.producto.id);
-      return (
-        !actual ||
-        (typeof actual.stock === "number" && item.cantidad > actual.stock)
-      );
-    });
-    if (itemConProblema) {
-      toast.error(
-        `"${itemConProblema.producto.nombre}" ya no está disponible en la cantidad solicitada.`
-      );
+    if (!carrito.puedeComprar) {
+      toast.error("El carrito contiene cantidades no disponibles o un total inválido.");
       return;
     }
 
@@ -124,10 +118,12 @@ function CheckoutPage() {
       return;
     }
 
+    bloqueo.current = true;
     setProcesando(true);
     try {
       await pedidosCtx.crear({
-        usuarioId: sesionCtx.usuario.id,
+        desdeCarrito: true,
+        totalEsperado: totalActual,
         entrega: tipoEntrega,
         ...(esEnvio && { direccion: `${form.direccion.trim()}, ${form.comuna.trim()}` }),
         items: itemsActuales.map((item) => ({
@@ -138,11 +134,12 @@ function CheckoutPage() {
     } catch (error) {
       toast.error(obtenerMensajeError(error));
       setProcesando(false);
+      bloqueo.current = false;
+      carrito.recargar().catch(() => {});
       return;
     }
     setConfirmado(true);
     setProcesando(false);
-    recargarProductos().catch(() => toast.warning('Compra registrada; no se pudo actualizar el catálogo.'));
 
     const mensajeEntrega = esEnvio
       ? "Envío a domicilio seleccionado."
@@ -153,7 +150,7 @@ function CheckoutPage() {
 
     setForm(form_inicial);
     setErrors({});
-    carrito.vaciar();
+    carrito.recargar().catch(() => toast.warning("Pedido registrado; no se pudo actualizar el carrito."));
     temporizador.current = setTimeout(() => navigate("/catalogo"), 3000);
   };
 
@@ -269,11 +266,11 @@ function CheckoutPage() {
                   label="Pagar"
                   variant="primary"
                   type="submit"
-                  disabled={confirmado || procesando}
+                  disabled={bloqueado || !carrito.puedeComprar}
                 />
 
                 {carrito.items.length > 0 && (
-                  <Boton label="Vaciar Carrito" variant="text" onClick={vaciarCarrito} />
+                  <Boton label="Vaciar Carrito" variant="text" disabled={bloqueado} onClick={vaciarCarrito} />
                 )}
               </div>
             </form>
@@ -282,8 +279,18 @@ function CheckoutPage() {
 
         <Col xs={12} md={6}>
           <div className="p-4 border rounded bg-white shadow-sm">
-            <h3 className="mb-3">Resumen del Carrito</h3>
-            {carrito.items.length === 0 ? (
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h3 className="mb-0">Resumen del Carrito</h3>
+              <Boton label="Actualizar carrito" variant="outline-primary" disabled={confirmado || procesando || carrito.cargando || carrito.ocupado} onClick={() => carrito.recargar().catch(() => {})} />
+            </div>
+            {carrito.cargando ? (
+              <p role="status">Cargando carrito...</p>
+            ) : carrito.error ? (
+              <div role="alert">
+                <p>{obtenerMensajeError(carrito.error)}</p>
+                <Boton label="Reintentar" onClick={() => carrito.recargar().catch(() => {})} />
+              </div>
+            ) : carrito.items.length === 0 ? (
               <p className="text-muted">No hay productos en el carrito actualmente.</p>
             ) : (
               <div>
@@ -292,8 +299,9 @@ function CheckoutPage() {
                     <CarritoItem
                       key={item.producto.id}
                       item={item}
-                      onIncrement={carrito.increment}
-                      onRemove={carrito.remove}
+                      disabled={bloqueado}
+                      onIncrement={(id) => ejecutarCarrito(() => carrito.increment(id))}
+                      onRemove={(id) => ejecutarCarrito(() => carrito.remove(id))}
                     />
                   ))}
                 </ul>
@@ -303,7 +311,7 @@ function CheckoutPage() {
                 </div>
                 <div className="d-flex justify-content-between fw-bold fs-5 mt-2">
                   <span>Total a pagar:</span>
-                  <span>{formatoPrecio(totalActual)}</span>
+                  <span>{totalActual === null ? "Total no disponible" : formatoPrecio(totalActual)}</span>
                 </div>
               </div>
             )}

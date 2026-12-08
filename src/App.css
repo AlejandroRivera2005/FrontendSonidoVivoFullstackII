@@ -567,3 +567,32 @@ main.main-content .bg-white.shadow-sm { box-shadow: var(--shadow) !important; }
   .btn, .nav-menu-link, .form-control, .form-select, .content-grid__item > .card, .carrito-compra__boton { transition: none; }
   .btn:not(:disabled):not(.disabled):active, .carrito-compra__boton:not(:disabled):active { transform: none; }
 }
+
+.blog-galeria-opcion--activa {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px var(--primary-color);
+  background: #edf2f8;
+}
+
+.blog-galeria-opcion:focus-within {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 3px;
+}
+
+.blog-galeria-opcion:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+.blog-admin-portada {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  padding: .75rem;
+  background: #fff;
+  border-bottom: 1px solid var(--border-color);
+}
+
+#blog-formulario {
+  scroll-margin-top: 100px;
+}

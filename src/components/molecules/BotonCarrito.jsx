@@ -1,22 +1,32 @@
 import { toast } from "react-toastify";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useSesion } from "../../context/SesionContext";
+import { obtenerMensajeError } from "../../service/api";
 import { useCart } from "../../context/CarritoContext";
 import Boton from "../atoms/boton/Boton";
 
 function BotonCarrito(props) {
   const carrito = useCart();
+  const sesion = useSesion();
+  const navigate = useNavigate();
+  const location = useLocation();
   const producto = props.producto;
   if (!producto) return null;
 
   const estado = carrito.estadoProducto(producto);
   const nombre = producto.nombre ?? producto.titulo ?? "producto";
   const agotado = Boolean(estado.motivo);
-  const texto = estado.motivo || "Añadir al carrito";
+  const texto = estado.motivo || (sesion.usuario ? "Añadir al carrito" : "Inicia sesión para añadir");
 
-  function agregar() {
-    if (carrito.add(producto)) {
-      toast.success(`${nombre} añadido al carrito.`);
-    } else {
-      toast.warn("No se pudo añadir el producto. Comprueba el stock y el catálogo.");
+  async function agregar() {
+    if (!sesion.usuario) {
+      navigate('/login', { state: { desde: location.pathname } });
+      return;
+    }
+    try {
+      if (await carrito.add(producto)) toast.success(`${nombre} añadido al carrito.`);
+    } catch (error) {
+      toast.error(obtenerMensajeError(error));
     }
   }
 

@@ -5,30 +5,10 @@ import EntradaBlog from "../components/molecules/EntradaBlog";
 import FiltroCategorias from "../components/molecules/FiltroCategorias";
 import Boton from "../components/atoms/boton/Boton";
 import Input from "../components/atoms/Input";
-import blogs from "../data/blogs.json";
+import { listarBlogs, listarCategorias } from "../service/blogService";
+import { useBusqueda } from "../hooks/useBusqueda";
+import { obtenerMensajeError } from "../service/api";
 import { useTituloPagina } from "../hooks/useTituloPagina";
-
-function normalizar(texto) {
-  return String(texto ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
-function filtrarBlogs(entradas, { texto, categoria }) {
-  const buscado = normalizar(texto);
-  const cat = normalizar(categoria);
-
-  return entradas.filter((b) => {
-    const coincideCategoria = !cat || normalizar(b.categoria) === cat;
-    const coincideTexto =
-      !buscado ||
-      normalizar(`${b.titulo} ${b.resumen} ${b.categoria}`).includes(buscado);
-    return coincideCategoria && coincideTexto;
-  });
-}
-
 
 function BlogsPage() {
   const navigate = useNavigate();
@@ -41,10 +21,10 @@ function BlogsPage() {
     setBusqueda(texto);
   }, [texto]);
 
-  const visibles = filtrarBlogs(blogs, { texto, categoria: nombre });
-  const categorias = [...new Set(blogs.map((b) => b.categoria))];
-
-  const categoriaActiva = categorias.find((c) => normalizar(c) === normalizar(nombre)) ?? nombre;
+  const consulta = useBusqueda(listarBlogs, listarCategorias, texto, nombre);
+  const visibles = consulta.items;
+  const categorias = consulta.categorias;
+  const categoriaActiva = nombre;
 
   let titulo = "Blog y Noticias";
   if (nombre) titulo = categoriaActiva;
@@ -97,6 +77,9 @@ function BlogsPage() {
       descripcion="Entérate de las últimas novedades, guías y publicaciones de interés."
       filtros={componenteFiltros}
       items={visibles}
+      cargando={consulta.cargando}
+      error={consulta.error ? obtenerMensajeError(consulta.error) : null}
+      onReintentar={consulta.recargar}
       renderItem={(entrada) => (
         <EntradaBlog entrada={entrada} onVer={verEntrada} />
       )}

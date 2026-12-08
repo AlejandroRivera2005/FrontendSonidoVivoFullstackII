@@ -8,14 +8,20 @@ const PedidosContext = createContext(null)
 export function PedidosProvider(props) {
   const sesion = useSesion()
   const clave = !sesion.verificando && sesion.usuario ? sesion.token : null
-  const cargar = sesion.usuario?.rol === 'admin' ? pedidoService.listarTodosPedidos : pedidoService.listarPedidos
-  const estado = useListaProtegida(clave, cargar)
+  const propios = useListaProtegida(clave, pedidoService.listarPedidos)
+  const admin = useListaProtegida(sesion.usuario?.rol === 'admin' ? clave : null, pedidoService.listarTodosPedidos)
+  const estado = sesion.usuario?.rol === 'admin' ? admin : propios
+
+  function refrescar() {
+    propios.refrescar()
+    if (sesion.usuario?.rol === 'admin') admin.refrescar()
+  }
 
   async function crear(datos) {
     estado.exigirSesion()
     const resultado = await pedidoService.crearPedido(datos)
     estado.exigirSesion()
-    estado.refrescar()
+    refrescar()
     return resultado
   }
 
@@ -23,7 +29,7 @@ export function PedidosProvider(props) {
     estado.exigirSesion()
     const resultado = await pedidoService.actualizarPedido(id, cambios)
     estado.exigirSesion()
-    estado.refrescar()
+    refrescar()
     return resultado
   }
 
@@ -31,10 +37,10 @@ export function PedidosProvider(props) {
     estado.exigirSesion()
     await pedidoService.eliminarPedido(id)
     estado.exigirSesion()
-    estado.refrescar()
+    refrescar()
   }
 
-  return <PedidosContext.Provider value={{ pedidos: estado.lista, cargando: estado.cargando, error: estado.error, recargar: estado.recargar, crear, actualizar, eliminar }}>{props.children}</PedidosContext.Provider>
+  return <PedidosContext.Provider value={{ pedidos: estado.lista, mios: propios.lista, cargandoMios: propios.cargando, errorMios: propios.error, recargarMios: propios.recargar, cargando: estado.cargando, error: estado.error, recargar: estado.recargar, crear, actualizar, eliminar }}>{props.children}</PedidosContext.Provider>
 }
 
 export function usePedidos() {

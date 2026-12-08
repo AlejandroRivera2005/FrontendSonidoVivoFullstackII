@@ -8,6 +8,7 @@ import { ToastContainer } from 'react-toastify'
 
 import AutorizacionRuta from './utils/AutorizacionRuta'
 
+import { BlogsProvider } from './context/BlogsContext'
 import { ProductosProvider } from './context/ProductosContext'
 import { ProveedorCarrito } from './context/CarritoContext'
 import { PedidosProvider } from './context/PedidoContext'
@@ -19,6 +20,7 @@ import SiteLayoutTemplate from './components/templates/SiteLayoutTemplate'
 import InicioPage from './pages/InicioPage'
 import QuienesSomosPage from './pages/QuienesSomosPage'
 import BlogsPage from './pages/BlogsPage'
+import BlogsSonidoVivo from './pages/BlogsSonidoVivo'
 import LoginPage from './pages/LoginPage'
 import RegistroPage from './pages/RegistroPage'
 import StaffLoginPage from './pages/StaffLoginPage'
@@ -41,133 +43,136 @@ function App() {
         <SesionProvider>
           <PedidosProvider>
             <UsuariosProvider>
-              <ProveedorCarrito>
-                <Routes>
+              <BlogsProvider>
+                <ProveedorCarrito>
+                  <Routes>
 
-                  <Route
-                    element={
-                      <SiteLayoutTemplate />
-                    }
-                  >
-                    <Route
-                      path="/"
-                      element={<InicioPage />}
-                    />
-
-                    <Route
-                      path="/quienessomos"
-                      element={<QuienesSomosPage />}
-                    />
-
-                    <Route
-                      path="/blogs"
-                      element={<BlogsPage />}
-                    />
-
-                    <Route
-                      path="/blogs/categoria/:nombre"
-                      element={<BlogsPage />}
-                    />
-
-                    <Route
-                      path="/blogs/buscar/:texto"
-                      element={<BlogsPage />}
-                    />
-
-                    <Route
-                      path="/blog/:id"
-                      element={<DetalleBlog />}
-                    />
-
-                    <Route
-                      path="/login"
-                      element={<LoginPage />}
-                    />
-
-                    <Route
-                      path="/registro"
-                      element={<RegistroPage />}
-                    />
-
-                    <Route
-                      path="/staff-login"
-                      element={<StaffLoginPage />}
-                    />
-
-                    <Route
-                      path="/contacto"
-                      element={<ContactoPage />}
-                    />
-
-                    <Route
-                      path="/producto/:id"
-                      element={<DetalleProductoPage />}
-                    />
-
-                    <Route
-                      path="/catalogo"
-                      element={<CatalogoPage />}
-                    />
-
-                    <Route
-                      path="/categoria/:nombre"
-                      element={<CatalogoPage />}
-                    />
-
-                    <Route
-                      path="/buscar/:texto"
-                      element={<CatalogoPage />}
-                    />
-
-                    <Route element={<AutorizacionRuta />}>
-                      <Route
-                        path="/checkout"
-                        element={<CheckoutPage />}
-                      />
-
-                      <Route
-                        path="/mis-pedidos"
-                        element={<MisPedidosPage />}
-                      />
-                    </Route>
-
-                    <Route
-                      path="*"
-                      element={<Error404Page />}
-                    />
-                  </Route>
-
-                  <Route
-                    element={<AutorizacionRuta admin />}
-                  >
                     <Route
                       element={
-                        <SiteLayoutTemplate admin />
+                        <SiteLayoutTemplate />
                       }
                     >
                       <Route
-                        path="/admin"
-                        element={<AdminSonidoVivo />}
+                        path="/"
+                        element={<InicioPage />}
                       />
 
                       <Route
-                        path="/pedidos"
-                        element={<PedidosSonidoVivo />}
+                        path="/quienessomos"
+                        element={<QuienesSomosPage />}
                       />
 
                       <Route
-                        path="/usuarios"
-                        element={<UsuariosSonidoVivo />}
+                        path="/blogs"
+                        element={<BlogsPage />}
                       />
 
-                      <Route path="/contactos" element={<ContactosSonidoVivo />} />
+                      <Route
+                        path="/blogs/categoria/:nombre"
+                        element={<BlogsPage />}
+                      />
+
+                      <Route
+                        path="/blogs/buscar/:texto"
+                        element={<BlogsPage />}
+                      />
+
+                      <Route
+                        path="/blog/:id"
+                        element={<DetalleBlog />}
+                      />
+
+                      <Route
+                        path="/login"
+                        element={<LoginPage />}
+                      />
+
+                      <Route
+                        path="/registro"
+                        element={<RegistroPage />}
+                      />
+
+                      <Route
+                        path="/staff-login"
+                        element={<StaffLoginPage />}
+                      />
+
+                      <Route
+                        path="/contacto"
+                        element={<ContactoPage />}
+                      />
+
+                      <Route
+                        path="/producto/:id"
+                        element={<DetalleProductoPage />}
+                      />
+
+                      <Route
+                        path="/catalogo"
+                        element={<CatalogoPage />}
+                      />
+
+                      <Route
+                        path="/categoria/:nombre"
+                        element={<CatalogoPage />}
+                      />
+
+                      <Route
+                        path="/buscar/:texto"
+                        element={<CatalogoPage />}
+                      />
+
+                      <Route element={<AutorizacionRuta />}>
+                        <Route
+                          path="/checkout"
+                          element={<CheckoutPage />}
+                        />
+
+                        <Route
+                          path="/mis-pedidos"
+                          element={<MisPedidosPage />}
+                        />
+                      </Route>
+
+                      <Route
+                        path="*"
+                        element={<Error404Page />}
+                      />
                     </Route>
-                  </Route>
 
-                </Routes>
+                    <Route
+                      element={<AutorizacionRuta admin />}
+                    >
+                      <Route
+                        element={
+                          <SiteLayoutTemplate admin />
+                        }
+                      >
+                        <Route
+                          path="/admin"
+                          element={<AdminSonidoVivo />}
+                        />
 
-                <ToastContainer />
-              </ProveedorCarrito>
+                        <Route
+                          path="/pedidos"
+                          element={<PedidosSonidoVivo />}
+                        />
+
+                        <Route
+                          path="/usuarios"
+                          element={<UsuariosSonidoVivo />}
+                        />
+
+                        <Route path="/admin/blogs" element={<BlogsSonidoVivo />} />
+                        <Route path="/contactos" element={<ContactosSonidoVivo />} />
+                      </Route>
+                    </Route>
+
+                  </Routes>
+
+                  <ToastContainer />
+                </ProveedorCarrito>
+              </BlogsProvider>
             </UsuariosProvider>
           </PedidosProvider>
         </SesionProvider>
