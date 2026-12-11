@@ -121,4 +121,4 @@ En el documento de cobertura de tests se encuentra el tutorial de cómo configur
 
 ## Material complementario
 Carpeta de Drive con documentos del semestre (ERS y otros):
-https://drive.google.com/file/d/1OCjoL4JEdWKS48DAM2iN9XVNLDBjfxiU/view?usp=sharing
+[https://drive.google.com/file/d/1OCjoL4JEdWKS48DAM2iN9XVNLDBjfxiU/view?usp=sharing](https://drive.google.com/drive/folders/1CQ9rxGlP9wtqXHCqKu24OrUC09bBB8-Y?usp=sharing)
